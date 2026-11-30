@@ -1,0 +1,28 @@
+# KiCad temporary & local files
+*.kicad_prl
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.bak
+*.lck
+*.000
+*.bck
+*_autosave-*
+*-backups/
+fp-info-cache
+sym-lib-table.bak
+fp-lib-table.bak
+.history/
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Python / scratch
+__pycache__/
+*.pyc
+*.log
