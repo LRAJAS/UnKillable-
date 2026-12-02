@@ -23,8 +23,8 @@ This document summarizes the pre-fabrication verification performed on both the 
    - Populate `L2` with a **`3.3 µH` `0805` (2012) shielded power inductor rated `Isat ≥ 1.0 A`, `DCR ≤ 130 mΩ`** (per Raspberry Pi RP2350 hardware design guidelines) to prevent core saturation under load spikes.
 4. **3.3 V LDO Thermal Budget (`U3`, `AP2112K-3.3`, SOT-23-5):**
    - At `5.0 V` input ($\theta_{JA} \approx 200^\circ\text{C/W}$), keep total continuous `+3V3` current draw (MCU + external header loads) **`≤ 300 mA`** ($P_D \le 0.51\text{ W}$).
-5. **Blue User LED (`D5`) Polarity Note:**
-   - On Rev 1.0, `D5` (`LED_0603_1608Metric`) has Pad 1 (Cathode) on `GPIO25` and Pad 2 (Anode) on `R10 -> GND`. Populate `D5` rotated **`180°`** during assembly (or rework in Rev 1.1) so it illuminates normally when `GPIO25` is driven high.
+5. **Blue User LED (`D5`) Polarity — FIXED:**
+   - `D5` (`LED_0603_1608Metric`) has been rotated to `270°` with Pad 2 (Anode) on `GPIO25` and Pad 1 (Cathode) on `R10 (470 Ω) -> GND` on both Standard and Compact boards (0 DRC violations). No manual rework required!
 6. **Current Measurement Jumper (`JP_MEAS`):**
    - `JP_MEAS` is wired in series between `V_SYS` and `U3` VIN. A `2.54 mm` jumper shunt (or inline ammeter) **must be installed** on `JP_MEAS` for the board to power on.
 7. **12 MHz Crystal (`Y1`) Selection:**

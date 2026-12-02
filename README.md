@@ -53,13 +53,26 @@ Both editions pass **KiCad 10 Native DRC (`0 violations, 0 unconnected items`)**
 
 ---
 
+## Unified Rev 1.0 Firmware & Live PC Diagnostics (`firmware/` + `tools/`)
+
+Out of the box, Rev 1.0 ships with a unified **RP2350B C/Pico-SDK diagnostic & telemetry firmware** (`firmware/`) paired with a real-time Python viewer (`tools/pifusion_viewer.py`):
+
+1. **Power-Rail "Black Box" Flight Recorder (`blackbox` / `dump`):** Continuous `250 kSPS/ch` DMA capture of `V_SYS` (`ADC0`) + `VBUS` (`ADC1`) into `.noinit` SRAM with early sag trigger (`< 4.55 V`) and crash recovery dumped to the `16 MB` QSPI Flash.
+2. **Sub-200 kHz Switching Regulator & Motor Noise Analyzer (`fft [0|1|2]`):** Core 1 `512-point` Radix-2 FFT @ `500 kSPS` streaming live ripple spectra over USB-C to a real-time waterfall dashboard (`python tools/pifusion_viewer.py --demo` to preview without hardware).
+3. **Long-Term Field Power Quality Logger (`logger` / `logdump`):** 1 Hz min/max/avg `V_SYS`, `VBUS`, RP2350B die temperature, and reset-event logging to Flash (`> 9 hours` @ 1 Hz or `> 22 days` @ 1/min in the 1 MB ring partition).
+4. **Hardware Bring-Up Self-Test (`selftest`):** Validates rail voltages, die temp, `SW3`, and `D5` Blue LED over USB-C CDC.
+
+---
+
 ## Repository Structure
 
 ```text
 UnKillable-/
 ├── hardware/
-│   ├── standard/          # Standard Edition (56.0 x 85.0 mm) KiCad 10 project + DRC report
-│   └── compact/           # Compact Edition (53.5 x 81.0 mm) KiCad 10 project + DRC report
+│   ├── standard/          # Standard Edition (56.0 x 85.0 mm) KiCad 10 + DRC + fab/ (JLCPCB Gerbers/BOM/CPL)
+│   └── compact/           # Compact Edition (53.5 x 81.0 mm) KiCad 10 + DRC + fab/ (JLCPCB Gerbers/BOM/CPL)
+├── firmware/              # Unified RP2350B C/Pico-SDK firmware (Black Box, Live FFT, Field Logger, Self-Test)
+├── tools/                 # Python live FFT waterfall & Black-Box waveform viewer (with --demo mode)
 ├── docs/
 │   ├── PiFusion_IO_Unkillable_Datasheet.md
 │   └── Pre_Production_Audit.md

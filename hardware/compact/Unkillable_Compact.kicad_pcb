@@ -12981,11 +12981,11 @@
 	(footprint "LED_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "f140e1ed-29cc-4123-810c-18275c535cff")
-		(at 107.5 154 90)
+		(at 107.5 154 -90)
 		(descr "LED SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: http://www.tortai-tech.com/upload/download/2011102023233369053.pdf)")
 		(tags "LED")
 		(property "Reference" "D5"
-			(at 0 -1.43 90)
+			(at 0 -1.43 270)
 			(layer "F.SilkS")
 			(uuid "404ba6bd-9191-4f03-bcf3-546528965328")
 			(effects
@@ -12996,7 +12996,7 @@
 			)
 		)
 		(property "Value" "LED_Blue"
-			(at 0 1.43 90)
+			(at 0 1.43 270)
 			(layer "F.Fab")
 			(uuid "7c3d4750-f6cf-4f36-a4a5-75904eae42ad")
 			(effects
@@ -13007,7 +13007,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 0 0 90)
+			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "27b98cc1-ef63-44d4-aedd-2a76cf84effc")
@@ -13018,7 +13018,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 0 0 90)
+			(at 0 0 270)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "8d78d26a-06eb-4891-aed0-8bc5b61d048c")
@@ -13029,7 +13029,7 @@
 			)
 		)
 		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
-			(at 0 0 90)
+			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "e613ee02-bd2b-4ac4-9880-7c50882bbe5c")
@@ -13043,14 +13043,14 @@
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
-			(start 0.8 -0.735)
-			(end -1.485 -0.735)
+			(start -1.485 0.735)
+			(end 0.8 0.735)
 			(stroke
 				(width 0.12)
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "9ace2dbc-bb03-4131-80c3-ace34545319b")
+			(uuid "57bd4db5-f7a1-4fb0-9f21-81d0d325b6f4")
 		)
 		(fp_line
 			(start -1.485 -0.735)
@@ -13063,14 +13063,14 @@
 			(uuid "253f421a-6f0b-4d6d-9754-8fb9b67fbeb3")
 		)
 		(fp_line
-			(start -1.485 0.735)
-			(end 0.8 0.735)
+			(start 0.8 -0.735)
+			(end -1.485 -0.735)
 			(stroke
 				(width 0.12)
 				(type solid)
 			)
 			(layer "F.SilkS")
-			(uuid "57bd4db5-f7a1-4fb0-9f21-81d0d325b6f4")
+			(uuid "9ace2dbc-bb03-4131-80c3-ace34545319b")
 		)
 		(fp_rect
 			(start -1.48 -0.73)
@@ -13084,34 +13084,14 @@
 			(uuid "83c0cec1-c0dc-437a-9b4f-14d132905337")
 		)
 		(fp_line
-			(start 0.8 -0.4)
-			(end -0.5 -0.4)
+			(start -0.8 0.4)
+			(end 0.8 0.4)
 			(stroke
 				(width 0.1)
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "e510d752-e253-4f0e-8d8c-ac33fb0f964b")
-		)
-		(fp_line
-			(start -0.5 -0.4)
-			(end -0.8 -0.1)
-			(stroke
-				(width 0.1)
-				(type solid)
-			)
-			(layer "F.Fab")
-			(uuid "45c3b1ab-2941-44f7-a7e8-c6fd840df149")
-		)
-		(fp_line
-			(start -0.8 -0.1)
-			(end -0.8 0.4)
-			(stroke
-				(width 0.1)
-				(type solid)
-			)
-			(layer "F.Fab")
-			(uuid "2b63c8b4-11fe-4c71-a407-2d203f9c4efe")
+			(uuid "0a4ea684-588f-4e16-aea5-4f55dfe2cfd7")
 		)
 		(fp_line
 			(start 0.8 0.4)
@@ -13124,17 +13104,37 @@
 			(uuid "27e98f9b-41c0-4c7f-891c-d95f0b10e411")
 		)
 		(fp_line
-			(start -0.8 0.4)
-			(end 0.8 0.4)
+			(start -0.8 -0.1)
+			(end -0.8 0.4)
 			(stroke
 				(width 0.1)
 				(type solid)
 			)
 			(layer "F.Fab")
-			(uuid "0a4ea684-588f-4e16-aea5-4f55dfe2cfd7")
+			(uuid "2b63c8b4-11fe-4c71-a407-2d203f9c4efe")
+		)
+		(fp_line
+			(start -0.5 -0.4)
+			(end -0.8 -0.1)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "45c3b1ab-2941-44f7-a7e8-c6fd840df149")
+		)
+		(fp_line
+			(start 0.8 -0.4)
+			(end -0.5 -0.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "e510d752-e253-4f0e-8d8c-ac33fb0f964b")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 0 0 90)
+			(at 0 0 270)
 			(layer "F.Fab")
 			(uuid "85bc6355-a787-4f25-9e58-c7d554e3aceb")
 			(effects
@@ -13145,19 +13145,19 @@
 			)
 		)
 		(pad "1" smd roundrect
-			(at -0.7875 0 90)
-			(size 0.875 0.95)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(roundrect_rratio 0.25)
-			(net "GPIO25")
-			(uuid "572ab4a7-2e4c-405e-914b-0649922bd76a")
-		)
-		(pad "2" smd roundrect
-			(at 0.7875 0 90)
+			(at -0.7875 0 270)
 			(size 0.875 0.95)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
 			(net "Net-(D5-A)")
+			(uuid "572ab4a7-2e4c-405e-914b-0649922bd76a")
+		)
+		(pad "2" smd roundrect
+			(at 0.7875 0 270)
+			(size 0.875 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net "GPIO25")
 			(uuid "16d17f31-e90c-495c-ae15-8031511f26e2")
 		)
 		(embedded_fonts no)
