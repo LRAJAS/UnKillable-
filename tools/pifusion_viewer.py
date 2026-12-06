@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PiFusion-IO "Unkillable" Rev 1.0 — Live FFT Waterfall & Black-Box Viewer
+PiFusion-IO "Unkillable" Rev 1.0 — 3-Panel Pro Diagnostic & Black-Box Viewer
 Usage:
   Live hardware mode:  python pifusion_viewer.py --port COM5 --mode fft --ch 0
   Black-Box download:  python pifusion_viewer.py --port COM5 --mode dump
@@ -17,6 +17,9 @@ try:
     import serial
 except ImportError:
     serial = None
+
+SAG_THRESHOLD_V = 4.55
+HIGH_RIPPLE_MV = 50.0
 
 
 def parse_fft_line(line: str):
@@ -35,7 +38,7 @@ def parse_fft_line(line: str):
 def demo_fft_frame(t: float):
     freqs_khz = np.arange(1, 206) * (500000.0 / 512.0) / 1000.0
     noise = np.random.uniform(0.4, 1.2, size=len(freqs_khz))
-    # Simulated 48 kHz BLDC ESC PWM + 120 kHz buck ripple + harmonics
+    # Simulated 48 kHz BLDC ESC PWM + 2nd harmonic + 125 kHz buck ripple
     esc_f = 48.0 + 2.5 * math.sin(t * 0.7)
     buck_f = 125.0
     spec = noise + 22.0 * np.exp(-0.5 * ((freqs_khz - esc_f) / 1.4) ** 2)
@@ -44,6 +47,20 @@ def demo_fft_frame(t: float):
     vdc = 4.96 - 0.04 * abs(math.sin(t * 0.5))
     vpp = 45.0 + 18.0 * abs(math.sin(t * 0.7))
     return 0, vdc, vpp, freqs_khz, spec
+
+
+def find_top_two_peaks(freqs_khz: np.ndarray, bins_mv: np.ndarray, min_sep_khz: float = 12.0):
+    if len(bins_mv) == 0:
+        return []
+    p1 = int(np.argmax(bins_mv))
+    peaks = [(float(freqs_khz[p1]), float(bins_mv[p1]))]
+    mask = np.abs(freqs_khz - freqs_khz[p1]) >= min_sep_khz
+    if np.any(mask):
+        masked = np.where(mask, bins_mv, -1.0)
+        p2 = int(np.argmax(masked))
+        if masked[p2] > 2.0:
+            peaks.append((float(freqs_khz[p2]), float(bins_mv[p2])))
+    return peaks
 
 
 def run_fft_viewer(port: str, baud: int, ch: int, demo: bool):
@@ -58,18 +75,57 @@ def run_fft_viewer(port: str, baud: int, ch: int, demo: bool):
     history_len = 80
     freqs_khz = np.arange(1, 206) * (500000.0 / 512.0) / 1000.0
     waterfall = np.zeros((history_len, len(freqs_khz)), dtype=np.float32)
+    v_hist = np.full(history_len, 5.00, dtype=np.float32)
+    v_min_hist = np.full(history_len, 4.98, dtype=np.float32)
+    v_max_hist = np.full(history_len, 5.02, dtype=np.float32)
+    x_frames = np.arange(-history_len + 1, 1)
 
     plt.style.use("dark_background")
-    fig, (ax_spec, ax_wf) = plt.subplots(2, 1, figsize=(11, 7), gridspec_kw={"height_ratios": [1, 1.2]})
-    fig.canvas.manager.set_window_title("PiFusion-IO 'Unkillable' — Sub-200 kHz Ripple & Motor Noise Analyzer")
+    fig, (ax_volt, ax_spec, ax_wf) = plt.subplots(
+        3, 1, figsize=(11.5, 8.5), gridspec_kw={"height_ratios": [0.85, 1.05, 1.15]}
+    )
+    fig.canvas.manager.set_window_title(
+        "PiFusion-IO 'Unkillable' — Live Power Rail, Spectrum & Waterfall"
+    )
 
+    # Panel 1: Live Rail Voltage Strip + Health Status Badge
+    (line_vdc,) = ax_volt.plot(x_frames, v_hist, color="#00e676", lw=1.8, label="V_DC (Average)")
+    band_vpp = ax_volt.fill_between(
+        x_frames, v_min_hist, v_max_hist, color="#00e676", alpha=0.22, label="V_pp Ripple Envelope"
+    )
+    ax_volt.axhline(
+        SAG_THRESHOLD_V, color="#ff5252", ls="--", lw=1.2, label=f"Sag Alarm ({SAG_THRESHOLD_V:.2f} V)"
+    )
+    ax_volt.set_xlim(x_frames[0], 0)
+    ax_volt.set_ylim(4.30, 5.35)
+    ax_volt.set_ylabel("Rail Voltage (V)")
+    ax_volt.grid(True, alpha=0.25)
+    ax_volt.legend(loc="lower left", fontsize=8, ncol=3)
+    status_badge = ax_volt.text(
+        0.99, 0.88, "CONNECTING...",
+        transform=ax_volt.transAxes, ha="right", va="top",
+        fontsize=10, fontweight="bold", color="#111111",
+        bbox=dict(boxstyle="round,pad=0.35", facecolor="#b0bec5", edgecolor="none")
+    )
+    volt_title = ax_volt.set_title("PiFusion-IO 'Unkillable' — Waiting for telemetry...")
+
+    # Panel 2: Live 0-200 kHz Spectrum with Auto-Labeled Top 2 Peaks
     (line_spec,) = ax_spec.plot(freqs_khz, np.zeros_like(freqs_khz), color="#00e5ff", lw=1.4)
     ax_spec.set_xlim(0, 200)
     ax_spec.set_ylim(0, 35)
     ax_spec.set_ylabel("Ripple Amplitude (mV)")
     ax_spec.grid(True, alpha=0.25)
-    title_txt = ax_spec.set_title("Connecting...")
+    ax_spec.set_title("Sub-200 kHz Switching Regulator & Motor/ESC Noise Spectrum")
+    peak_annots = [
+        ax_spec.annotate(
+            "", xy=(0, 0), xytext=(0, 8), textcoords="offset points",
+            ha="center", fontsize=8.5, fontweight="bold", color="#ffd54f",
+            arrowprops=dict(arrowstyle="->", color="#ffd54f", lw=0.9), visible=False
+        )
+        for _ in range(2)
+    ]
 
+    # Panel 3: Inferno Waterfall Spectrogram
     img_wf = ax_wf.imshow(
         waterfall, aspect="auto", origin="lower",
         extent=[freqs_khz[0], freqs_khz[-1], 0, history_len],
@@ -77,33 +133,68 @@ def run_fft_viewer(port: str, baud: int, ch: int, demo: bool):
     )
     ax_wf.set_xlabel("Frequency (kHz)  [500 kSPS ADC, Clean Band < 200 kHz]")
     ax_wf.set_ylabel("History (Frames)")
-    fig.colorbar(img_wf, ax=ax_wf, label="mV")
+    fig.colorbar(img_wf, ax=ax_wf, label="Ripple (mV)")
 
     t0 = time.time()
 
     def update(_):
-        nonlocal waterfall
-        frame = None
+        nonlocal waterfall, v_hist, v_min_hist, v_max_hist, band_vpp
         if demo:
             frame = demo_fft_frame(time.time() - t0)
         else:
             raw = ser.readline().decode(errors="ignore")
             frame = parse_fft_line(raw)
         if frame is None:
-            return line_spec, img_wf
+            return line_vdc, line_spec, img_wf
+
         c, vdc, vpp, f_khz, bins_mv = frame
-        line_spec.set_ydata(bins_mv)
-        ax_spec.set_ylim(0, max(30.0, float(np.max(bins_mv)) * 1.25))
-        peak_idx = int(np.argmax(bins_mv))
-        title_txt.set_text(
-            f"PiFusion-IO Unkillable | ADC{c} | V_DC={vdc:.3f} V | V_pp={vpp:.1f} mV | "
-            f"Peak={bins_mv[peak_idx]:.1f} mV @ {f_khz[peak_idx]:.1f} kHz"
+
+        # Update Panel 1 (Voltage strip + Status Badge)
+        half_vpp_v = (vpp / 1000.0) * 0.5
+        v_hist = np.roll(v_hist, -1)
+        v_min_hist = np.roll(v_min_hist, -1)
+        v_max_hist = np.roll(v_max_hist, -1)
+        v_hist[-1] = vdc
+        v_min_hist[-1] = vdc - half_vpp_v
+        v_max_hist[-1] = vdc + half_vpp_v
+
+        line_vdc.set_ydata(v_hist)
+        band_vpp.remove()
+        band_vpp = ax_volt.fill_between(x_frames, v_min_hist, v_max_hist, color="#00e676", alpha=0.22)
+        ax_volt.set_ylim(min(4.30, float(np.min(v_min_hist)) - 0.10), max(5.35, float(np.max(v_max_hist)) + 0.10))
+
+        if (vdc - half_vpp_v) < SAG_THRESHOLD_V:
+            badge_txt, badge_col = "SAG ALARM", "#ff5252"
+        elif vpp > HIGH_RIPPLE_MV:
+            badge_txt, badge_col = "HIGH RIPPLE", "#ffb300"
+        else:
+            badge_txt, badge_col = "RAIL CLEAN", "#00e676"
+        status_badge.set_text(f" {badge_txt} ")
+        status_badge.get_bbox_patch().set_facecolor(badge_col)
+        volt_title.set_text(
+            f"Live Rail Monitor | ADC{c} | V_DC = {vdc:.3f} V | Ripple V_pp = {vpp:.1f} mV"
             + ("  [DEMO MODE]" if demo else "")
         )
+
+        # Update Panel 2 (Spectrum + Top 2 Peak Labels)
+        line_spec.set_ydata(bins_mv)
+        ymax = max(30.0, float(np.max(bins_mv)) * 1.32)
+        ax_spec.set_ylim(0, ymax)
+        peaks = find_top_two_peaks(f_khz, bins_mv)
+        for idx, ann in enumerate(peak_annots):
+            if idx < len(peaks):
+                pf, pmv = peaks[idx]
+                ann.xy = (pf, pmv)
+                ann.set_text(f"{pf:.1f} kHz ({pmv:.1f} mV)")
+                ann.set_visible(True)
+            else:
+                ann.set_visible(False)
+
+        # Update Panel 3 (Waterfall)
         waterfall = np.roll(waterfall, -1, axis=0)
         waterfall[-1, :] = bins_mv
         img_wf.set_data(waterfall)
-        return line_spec, img_wf
+        return line_vdc, line_spec, img_wf
 
     _ani = FuncAnimation(fig, update, interval=50, blit=False, cache_frame_data=False)
     plt.tight_layout()
@@ -143,7 +234,7 @@ def run_blackbox_dump(port: str, baud: int):
     fig, ax = plt.subplots(figsize=(11, 5))
     ax.plot(idx, vsys, label="V_SYS (ADC0)", color="#00e5ff", lw=1.2)
     ax.plot(idx, vbus, label="VBUS_USB (ADC1)", color="#ffab40", lw=1.0, alpha=0.85)
-    ax.axhline(4.55, color="#ff5252", ls="--", lw=1.0, label="Sag Trigger (4.55 V)")
+    ax.axhline(SAG_THRESHOLD_V, color="#ff5252", ls="--", lw=1.0, label=f"Sag Trigger ({SAG_THRESHOLD_V:.2f} V)")
     ax.set_xlabel("Time (ms)  [250 kSPS/ch]")
     ax.set_ylabel("Rail Voltage (V)")
     ax.set_title(f"PiFusion-IO Black-Box Capture — {header}")

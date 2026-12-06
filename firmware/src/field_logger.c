@@ -84,6 +84,7 @@ void field_logger_dump_csv(void) {
     const field_log_rec_t *base = (const field_log_rec_t *)(XIP_BASE + FLASH_LOGGER_OFFSET);
     printf("LOG_DUMP_BEGIN\nuptime_s,vsys_min_v,vsys_max_v,vsys_avg_v,vbus_avg_v,die_temp_c,flags\n");
     for (uint32_t i = 0; i < LOGGER_MAX_RECS; ++i) {
+        if ((i & 0xFFu) == 0u) watchdog_update();
         if (base[i].magic != LOGGER_MAGIC) break;
         printf("%lu,%.3f,%.3f,%.3f,%.3f,%.1f,0x%02lX\n",
                (unsigned long)base[i].uptime_s, base[i].vsys_min_v, base[i].vsys_max_v,

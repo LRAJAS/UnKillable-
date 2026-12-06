@@ -29,11 +29,13 @@ static void print_help(void) {
     printf("  fft [0|1|2]    - Stream 512-pt live FFT (0=V_SYS, 1=VBUS, 2=TP_SNIFF)\n");
     printf("  logger         - Start 1 Hz long-term field power logger to Flash\n");
     printf("  logdump        - Dump saved field logger records as CSV\n");
+    printf("  wdt_test       - Fault-injection: stall CPU to trigger WDT & .noinit recovery\n");
     printf("  stop           - Return to IDLE mode\n");
     printf("  help           - Show this menu\n\n");
 }
 
 static void run_selftest(void) {
+    watchdog_update();
     adc_select_input(ADC_CH_VSYS);  float vsys = adc_raw_to_vsys(adc_read());
     adc_select_input(ADC_CH_VBUS);  float vbus = adc_raw_to_vbus(adc_read());
     adc_select_input(ADC_CH_TEMP);  float temp = adc_raw_to_temp_c(adc_read());
@@ -49,6 +51,7 @@ static void run_selftest(void) {
     printf("  SW3 User Button : %s\n", btn_pressed ? "PRESSED" : "RELEASED");
     printf("  D5 Blue LED     : Blinking 3x...\n");
     for (int i = 0; i < 3; ++i) {
+        watchdog_update();
         gpio_put(PIN_LED_BLUE, 1); sleep_ms(120);
         gpio_put(PIN_LED_BLUE, 0); sleep_ms(120);
     }
@@ -56,6 +59,7 @@ static void run_selftest(void) {
 }
 
 static void handle_command(const char *cmd) {
+    watchdog_update();
     if (strcmp(cmd, "help") == 0) {
         print_help();
     } else if (strcmp(cmd, "selftest") == 0) {
@@ -87,6 +91,11 @@ static void handle_command(const char *cmd) {
     } else if (strcmp(cmd, "logdump") == 0) {
         blackbox_stop(); g_mode = MODE_IDLE;
         field_logger_dump_csv();
+    } else if (strcmp(cmd, "wdt_test") == 0) {
+        printf("[FAULT-INJECT] Stalling CPU to test 4 s hardware watchdog & .noinit Black-Box recovery...\n");
+        while (true) {
+            tight_loop_contents();
+        }
     } else if (strcmp(cmd, "stop") == 0) {
         blackbox_stop(); g_mode = MODE_IDLE;
         printf("[SYS] Mode -> IDLE\n");
@@ -115,9 +124,10 @@ int main(void) {
     blackbox_init_and_check_crash();
     field_logger_init();
 
-    // Wait briefly for USB-C CDC host connection, then blink ready
+    // Wait briefly for USB-C CDC host connection, then enable 4 s hardware watchdog (pauses on SWD halt)
     sleep_ms(1200);
     gpio_put(PIN_LED_BLUE, 0);
+    watchdog_enable(4000, true);
     print_help();
 
     char line[64];
@@ -125,6 +135,7 @@ int main(void) {
     absolute_time_t next_log = make_timeout_time_ms(1000);
 
     while (true) {
+        watchdog_update();
         int ch = getchar_timeout_us(0);
         while (ch != PICO_ERROR_TIMEOUT) {
             if (ch == '\r' || ch == '\n') {

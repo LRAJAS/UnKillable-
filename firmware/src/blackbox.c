@@ -132,6 +132,7 @@ void blackbox_dump_flash_csv(void) {
            (unsigned long)rec->trigger_reason, (unsigned long)rec->uptime_ms,
            rec->vsys_min_v, (unsigned)BLACKBOX_PAIRS);
     for (uint32_t i = 0; i < BLACKBOX_PAIRS; ++i) {
+        if ((i & 0xFFu) == 0u) watchdog_update();
         float vsys = adc_raw_to_vsys(rec->samples[i * 2u]);
         float vbus = adc_raw_to_vbus(rec->samples[i * 2u + 1u]);
         printf("%lu,%.4f,%.4f\n", (unsigned long)i, vsys, vbus);
